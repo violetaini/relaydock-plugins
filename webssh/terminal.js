@@ -9,6 +9,7 @@ const terminal = new Terminal({
   allowProposedApi: false,
   disableStdin: true,
   cursorBlink: true,
+  rightClickSelectsWord: false,
   scrollback: 2000,
   fontSize: 14,
   fontFamily: "ui-monospace, Consolas, monospace",
@@ -38,6 +39,17 @@ function attach(event) {
   const input = terminal.onData((data) => {
     if (online) port.postMessage({ type: "input", data });
   });
+  const handleContextMenu = (event) => {
+    if (!event.isTrusted) return;
+    event.preventDefault();
+    const selection = terminal.getSelection();
+    if (selection) {
+      port.postMessage({ type: "clipboard-copy", data: selection });
+    } else if (online) {
+      port.postMessage({ type: "clipboard-paste" });
+    }
+  };
+  element.addEventListener("contextmenu", handleContextMenu, true);
   port.onmessage = ({ data: message }) => {
     if (message?.type === "status") {
       online = message.online === true;
@@ -52,11 +64,14 @@ function attach(event) {
       terminal.write(new Uint8Array(message.data));
     } else if (message?.type === "find" && typeof message.query === "string") {
       search.findNext(message.query);
+    } else if (message?.type === "clipboard-text" && online && typeof message.data === "string") {
+      terminal.paste(message.data);
     }
   };
   port.postMessage({ type: "ready" });
   window.addEventListener("pagehide", () => {
     port.close();
+    element.removeEventListener("contextmenu", handleContextMenu, true);
     observer.disconnect();
     input.dispose();
     size.dispose();

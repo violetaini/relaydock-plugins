@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
-const metadata = { id: "webssh", version: "1.0.0", capability: "webssh.v1" };
+const metadata = { id: "webssh", version: "1.0.1", capability: "webssh.v1" };
 const { outputFiles } = await build({
   entryPoints: { terminal: "webssh/terminal.js" },
   outdir: "build",
