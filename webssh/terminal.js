@@ -1,0 +1,67 @@
+import { Terminal } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import "@xterm/xterm/css/xterm.css";
+import "./terminal.css";
+
+const element = document.querySelector("#terminal");
+const terminal = new Terminal({
+  allowProposedApi: false,
+  disableStdin: true,
+  cursorBlink: true,
+  scrollback: 2000,
+  fontSize: 14,
+  fontFamily: "ui-monospace, Consolas, monospace",
+  theme: { background: "#111318", foreground: "#dde2ed", cursor: "#dde2ed" },
+});
+const fit = new FitAddon();
+const search = new SearchAddon();
+terminal.loadAddon(fit);
+terminal.loadAddon(search);
+terminal.open(element);
+terminal.parser.registerOscHandler(8, () => true);
+terminal.parser.registerOscHandler(52, () => true);
+const observer = new ResizeObserver(() => fit.fit());
+observer.observe(element);
+
+function attach(event) {
+  if (event.source !== window.parent || event.data !== "relaydock-terminal-v1" || event.ports.length !== 1) return;
+  window.removeEventListener("message", attach);
+  const [port] = event.ports;
+  let online = false;
+  const sendSize = () => {
+    if (online && terminal.cols && terminal.rows) {
+      port.postMessage({ type: "size", cols: terminal.cols, rows: terminal.rows });
+    }
+  };
+  const size = terminal.onResize(sendSize);
+  const input = terminal.onData((data) => {
+    if (online) port.postMessage({ type: "input", data });
+  });
+  port.onmessage = ({ data: message }) => {
+    if (message?.type === "status") {
+      online = message.online === true;
+      terminal.options.disableStdin = !online;
+      if (online) {
+        terminal.reset();
+        fit.fit();
+        terminal.focus();
+        sendSize();
+      }
+    } else if (message?.type === "output" && message.data instanceof ArrayBuffer) {
+      terminal.write(new Uint8Array(message.data));
+    } else if (message?.type === "find" && typeof message.query === "string") {
+      search.findNext(message.query);
+    }
+  };
+  port.postMessage({ type: "ready" });
+  window.addEventListener("pagehide", () => {
+    port.close();
+    observer.disconnect();
+    input.dispose();
+    size.dispose();
+    terminal.dispose();
+  }, { once: true });
+}
+
+window.addEventListener("message", attach);

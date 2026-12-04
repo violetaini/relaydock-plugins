@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "plugins": [
+    {
+      "id": "webssh",
+      "version": "1.0.0",
+      "capability": "webssh.v1",
+      "name": "Agent WebSSH",
+      "description": "在网页中打开 Agent 终端。",
+      "publisher": "RelayDock",
+      "sha256": "59ee7dfb3ac87f8c7432bfdbc50b73394d192d0ecfe6d7f135aa35116ec0cac9"
+    }
+  ]
+}
