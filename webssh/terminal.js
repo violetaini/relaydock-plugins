@@ -30,6 +30,12 @@ function attach(event) {
   window.removeEventListener("message", attach);
   const [port] = event.ports;
   let online = false;
+  let selectionRevision = 0;
+  let nextCopyId = 0;
+  let pendingCopy;
+  const selectionChange = terminal.onSelectionChange(() => {
+    selectionRevision += 1;
+  });
   const sendSize = () => {
     if (online && terminal.cols && terminal.rows) {
       port.postMessage({ type: "size", cols: terminal.cols, rows: terminal.rows });
@@ -44,7 +50,8 @@ function attach(event) {
     event.preventDefault();
     const selection = terminal.getSelection();
     if (selection) {
-      port.postMessage({ type: "clipboard-copy", data: selection });
+      pendingCopy = { id: ++nextCopyId, selectionRevision };
+      port.postMessage({ type: "clipboard-copy", data: selection, id: pendingCopy.id });
     } else if (online) {
       port.postMessage({ type: "clipboard-paste" });
     }
@@ -66,6 +73,9 @@ function attach(event) {
       search.findNext(message.query);
     } else if (message?.type === "clipboard-text" && online && typeof message.data === "string") {
       terminal.paste(message.data);
+    } else if (message?.type === "clipboard-copied" && pendingCopy && message.id === pendingCopy.id) {
+      if (pendingCopy.selectionRevision === selectionRevision) terminal.clearSelection();
+      pendingCopy = undefined;
     }
   };
   port.postMessage({ type: "ready" });
@@ -75,6 +85,7 @@ function attach(event) {
     observer.disconnect();
     input.dispose();
     size.dispose();
+    selectionChange.dispose();
     terminal.dispose();
   }, { once: true });
 }
