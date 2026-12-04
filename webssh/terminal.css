@@ -3,5 +3,42 @@ html, body, #terminal {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #111318;
+  background: #000000;
+  color: #ffffff;
+}
+
+#terminal {
+  box-sizing: border-box;
+  padding: 6px 8px;
+}
+
+.xterm-viewport {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.xterm-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.xterm-decoration-overview-ruler {
+  display: none !important;
+  visibility: hidden !important;
+  background: transparent !important;
+}
+
+.xterm-scrollable-element > .scrollbar,
+.xterm-scrollable-element > .scrollbar > .track,
+.xterm-scrollable-element > .scrollbar > .slider {
+  width: 4px !important;
+  background: transparent !important;
+}
+
+.xterm-scrollable-element > .scrollbar > .slider {
+  border-radius: 2px;
+}
+
+.xterm-scrollable-element > .scrollbar > .scra,
+.xterm-scrollable-element > .scrollbar > .arrow-background {
+  display: none !important;
 }
