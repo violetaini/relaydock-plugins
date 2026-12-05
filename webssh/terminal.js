@@ -1083,6 +1083,9 @@ function attach(event) {
         sendSize();
       }
     } else if (msg.type === "host-state") {
+      if (typeof msg.fontPreset === "string") {
+        document.documentElement.dataset.fontPreset = msg.fontPreset === "classic-serif" ? "classic-serif" : "default";
+      }
       appState.hostMode = true;
       appState.serverName = msg.serverName || "Agent WebSSH";
       if (msg.status) appState.status = msg.status;
