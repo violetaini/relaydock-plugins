@@ -1,48 +1,64 @@
 :root {
   color-scheme: light;
   --surface: #f8f5f0;
-  --line: rgba(15, 23, 42, 0.11);
-  --grid: rgba(15, 23, 42, 0.08);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --line: rgba(15, 23, 42, 0.12);
+  --grid: rgba(15, 23, 42, 0.1);
   --ink: #1e293b;
   --muted: #64748b;
+  --pill-bg: rgba(15, 23, 42, 0.05);
+  --accent: #7c3aed;
+  --accent-soft: rgba(124, 58, 237, 0.16);
   --card-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-  --trace-0: #0ea5e9;
-  --trace-1: #e11d48;
-  --trace-2: #d97706;
-  --trace-3: #10b981;
-  --trace-4: #6366f1;
+  --trace-cpu: #d97706;
+  --trace-mem: #e11d48;
+  --trace-disk: #db2777;
+  --trace-down: #10b981;
+  --trace-up: #f43f5e;
+  --trace-load: #0284c7;
+  --trace-proc: #8b5cf6;
+  --trace-cf: #10b981;
+  --trace-ali: #f59e0b;
   --font-stack: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --surface: #1d2522;
-  --line: rgba(255, 255, 255, 0.1);
-  --grid: rgba(255, 255, 255, 0.08);
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  --trace-0: #38bdf8;
-  --trace-1: #fb7185;
-  --trace-2: #fbbf24;
-  --trace-3: #34d399;
-  --trace-4: #a78bfa;
+  --surface-strong: rgba(15, 20, 28, 0.92);
+  --line: rgba(255, 255, 255, 0.13);
+  --grid: rgba(255, 255, 255, 0.11);
+  --ink: #f8fafc;
+  --muted: rgba(226, 232, 240, 0.72);
+  --pill-bg: rgba(255, 255, 255, 0.07);
+  --accent: #8b5cf6;
+  --accent-soft: rgba(139, 92, 246, 0.28);
+  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  --trace-cpu: #f59e0b;
+  --trace-mem: #f472b6;
+  --trace-disk: #fb7185;
+  --trace-down: #34d399;
+  --trace-up: #fb7185;
+  --trace-load: #38bdf8;
+  --trace-proc: #c084fc;
+  --trace-cf: #34d399;
+  --trace-ali: #fbbf24;
 }
 
 :root[data-glass="true"] {
-  --surface: rgba(255, 255, 255, 0.78);
-  --line: rgba(15, 23, 42, 0.1);
-  --grid: rgba(15, 23, 42, 0.08);
-  --card-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+  --surface: rgba(255, 255, 255, 0.62);
+  --line: rgba(15, 23, 42, 0.13);
+  --grid: rgba(15, 23, 42, 0.11);
+  --card-shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme="dark"][data-glass="true"] {
-  --surface: rgba(15, 20, 28, 0.62);
-  --line: rgba(255, 255, 255, 0.13);
-  --grid: rgba(255, 255, 255, 0.09);
+  --surface: rgba(14, 18, 26, 0.42);
+  --line: rgba(255, 255, 255, 0.15);
+  --grid: rgba(255, 255, 255, 0.12);
   --ink: #f8fafc;
-  --muted: rgba(226, 232, 240, 0.68);
-  --card-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --muted: rgba(241, 245, 249, 0.72);
+  --card-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
 }
 
 :root[data-font="serif"] {
@@ -54,37 +70,51 @@ html, body {
   margin: 0;
   padding: 0;
   background: transparent;
+  overflow: hidden;
   color: var(--ink);
-  font: 14px/1.45 var(--font-stack);
+  font: 13.5px/1.45 var(--font-stack);
   -webkit-font-smoothing: antialiased;
 }
 
-#charts {
+/* 负载 6 卡 3x2 网格（Komari 风格） */
+#charts[data-mode="performance"] {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   padding: 2px;
 }
 
-.chart-card {
+/* 延迟 单图 + 顶部目标胶囊栏（Komari 风格） */
+#charts[data-mode="latency"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 2px;
+}
+
+.chart-card,
+.latency-targets-bar {
   position: relative;
   min-width: 0;
-  padding: 16px 18px 12px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--surface);
   box-shadow: var(--card-shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.chart-card {
+  padding: 14px 16px 12px;
 }
 
 .chart-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 10px;
-  min-height: 28px;
+  min-height: 36px;
 }
 
 .chart-title-wrap {
@@ -96,14 +126,13 @@ html, body {
 
 h2 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 650;
-  letter-spacing: 0.01em;
   color: var(--ink);
 }
 
 .chart-hover-time {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   opacity: 0;
@@ -114,49 +143,44 @@ h2 {
   opacity: 1;
 }
 
-.chart-legend {
+.chart-value-stack {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 4px 12px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
+.chart-value-main {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
   white-space: nowrap;
 }
 
-.legend-dot {
-  width: 7px;
-  height: 7px;
+.chart-value-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.chart-value-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.chart-value-row i {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--trace);
-  flex: 0 0 auto;
-}
-
-.legend-label {
-  color: var(--muted);
-}
-
-.legend-value {
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.legend-sub {
-  display: block;
-  font-size: 11.5px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  margin-top: 1px;
 }
 
 .plot-wrap {
@@ -173,7 +197,7 @@ svg {
 
 svg text {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -189,22 +213,18 @@ svg text {
   stroke-width: 1px;
 }
 
-.area {
-  stroke: none;
-}
+.area { stroke: none; }
 
 .stroke {
   stroke: var(--trace);
-  stroke-width: 1.85px;
+  stroke-width: 1.75px;
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 
-.sample {
-  fill: var(--trace);
-}
+.sample { fill: var(--trace); }
 
 .cursor {
   stroke: var(--muted);
@@ -216,7 +236,7 @@ svg text {
 
 .cursor-dot {
   fill: var(--trace);
-  stroke: var(--surface);
+  stroke: var(--surface-strong);
   stroke-width: 2px;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -224,44 +244,223 @@ svg text {
 
 .chart-card.is-inspecting .cursor,
 .chart-card.is-inspecting .cursor-dot {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
-.chart-slider {
+/* 浮动交互提示框（Komari 风格） */
+.chart-tooltip {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+  top: 8px;
+  left: 0;
+  z-index: 6;
+  pointer-events: none;
+  min-width: 152px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface-strong);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.12s ease;
 }
 
-.chart-slider:focus-visible {
-  position: static;
-  width: 100%;
+.chart-card.is-inspecting .chart-tooltip {
+  opacity: 1;
+}
+
+.tooltip-time {
+  color: var(--muted);
+  margin-bottom: 5px;
+  font-size: 11px;
+}
+
+.tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.55;
+}
+
+.tooltip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.tooltip-name i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--trace);
+}
+
+.tooltip-val {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* 延迟顶部目标胶囊栏 */
+.latency-targets-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 14px;
+}
+
+.latency-target-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 124px;
+  padding: 6px 14px;
+  border: 1.5px solid var(--trace);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--trace) 12%, transparent);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+}
+
+.latency-target-pill:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--trace) 20%, transparent);
+}
+
+.latency-target-pill.is-muted {
+  opacity: 0.42;
+  border-color: var(--line);
+  background: transparent;
+}
+
+.latency-target-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.latency-target-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 延迟单图顶部控制栏（平滑 / 连接断点 / 隐藏全部 / 四分之一） */
+.latency-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.latency-toggles,
+.latency-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.komari-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+}
+
+.komari-switch-track {
+  position: relative;
+  width: 32px;
   height: 18px;
-  margin: 6px 0 0;
-  clip: auto;
-  overflow: visible;
-  accent-color: var(--trace-0);
+  border-radius: 999px;
+  background: var(--pill-bg);
+  border: 1px solid var(--line);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.komari-switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink);
+  opacity: 0.85;
+  transition: transform 0.16s ease;
+}
+
+.komari-switch[aria-pressed="true"] .komari-switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.komari-switch[aria-pressed="true"] .komari-switch-track::after {
+  transform: translateX(14px);
+  background: #fff;
+  opacity: 1;
+}
+
+.latency-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--pill-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.latency-action-btn:hover,
+.latency-action-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
 }
 
 .chart-empty {
-  margin: 24px 0;
+  margin: 28px 0;
   text-align: center;
   color: var(--muted);
   font-size: 13px;
 }
 
-@media (max-width: 720px) {
-  #charts {
+@media (max-width: 980px) {
+  #charts[data-mode="performance"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  #charts[data-mode="performance"] {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
   .chart-card {
-    padding: 14px 14px 10px;
+    padding: 12px 12px 10px;
   }
 }

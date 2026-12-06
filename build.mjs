@@ -9,8 +9,8 @@ const plugins = [
     entry: "webssh/terminal.js", licenses: ["@xterm/xterm", "@xterm/addon-fit", "@xterm/addon-search"],
   },
   {
-    id: "monitoring", version: "1.2.0", capability: "monitoring.v1",
-    name: "延迟与性能监控", description: "在探针首页点击服务器卡片进入详情页，查看性能、TCP 延迟与探测失败率历史图表。",
+    id: "monitoring", version: "1.3.0", capability: "monitoring.v1",
+    name: "延迟与性能监控", description: "在探针首页点击服务器卡片进入详情页，查看 6 项负载图表与 TCP 延迟走势。",
     entry: "monitoring/charts.js", licenses: [],
   },
 ];
