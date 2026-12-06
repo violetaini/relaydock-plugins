@@ -12,12 +12,12 @@
     },
     {
       "id": "monitoring",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "capability": "monitoring.v1",
       "name": "延迟与性能监控",
-      "description": "独立节点详情页，支持性能、TCP 延迟和探测失败率图表，以及按时间范围查看历史。",
+      "description": "在探针首页点击服务器卡片进入详情页，查看性能、TCP 延迟与探测失败率历史图表。",
       "publisher": "RelayDock",
-      "sha256": "6eb7afc81f2acca0444ffde619d0380f79dde3c66f139879449405fb5029c387"
+      "sha256": "16d386c14a4ad02c56be4e0a52053c6f1137ca1fca444099547e8453e5b13fe9"
     }
   ]
 }
