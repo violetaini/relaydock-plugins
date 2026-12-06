@@ -137,12 +137,23 @@ function render(data) {
   const byTime = new Map(points.map((p) => [p.at, p]));
   const slots = Array.from({ length: count }, (_, i) => byTime.get(from + i * step));
   const formatTime = to - from > 3600 ? calendar : clock;
-  const charts = [
+  const percent = (n) => rounding.format(n) + "%";
+  const latencyCharts = [
     { title: "TCP 连接延迟", metrics: ["cloudflare", "alidns"], format: (n) => rounding.format(n) + " ms" },
     { title: "探测失败率", metrics: ["cloudflare_failure", "alidns_failure"], limit: 1, format: (n) => rounding.format(n * 100) + "%" },
-    { title: "资源使用率", metrics: ["cpu", "memory", "disk"].filter((key) => visible[key]), limit: 100, format: (n) => rounding.format(n) + "%" },
+  ];
+  const performanceCharts = [
+    { title: "CPU", metrics: visible.cpu ? ["cpu"] : [], limit: 100, format: percent },
+    { title: "内存", metrics: visible.memory ? ["memory"] : [], limit: 100, format: percent },
+    { title: "磁盘", metrics: visible.disk ? ["disk"] : [], limit: 100, format: percent },
     { title: "节点网速", metrics: visible.speed ? ["download", "upload"] : [], format: speed },
   ];
+  root.dataset.mode = data.mode === "latency" ? "latency" : "performance";
+  const charts = data.mode === "latency" ? latencyCharts : data.mode === "performance" ? performanceCharts : [...latencyCharts, ...performanceCharts];
+  if (!charts.some(({ metrics }) => metrics.length)) {
+    root.replaceChildren(element("p", "chart-empty", "此节点暂无可展示的性能指标。"));
+    return;
+  }
   root.replaceChildren(...charts.filter(({ metrics }) => metrics.length)
     .map((chart) => renderCard({ ...chart, slots, from, step, formatTime })));
 }
@@ -152,5 +163,5 @@ window.addEventListener("message", (event) => {
   render(event.data);
 });
 new ResizeObserver(() => {
-  window.parent.postMessage({ kind: "relaydock-monitoring:resize", height: Math.ceil(root.getBoundingClientRect().height) }, "*");
+  window.parent.postMessage({ kind: "relaydock-monitoring:resize", detail: true, height: Math.ceil(root.getBoundingClientRect().height) }, "*");
 }).observe(root);

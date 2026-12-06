@@ -40,4 +40,5 @@ svg text { fill: var(--muted); font-size: 13px; }
 .chart-slider { flex: 1; min-width: 0; margin: 0; accent-color: var(--trace-0); }
 .chart-footer time { min-width: 94px; text-align: right; font-variant-numeric: tabular-nums; }
 .chart-empty { margin: 12px 0; color: var(--muted); }
+@media (min-width: 1220px) { #charts[data-mode=performance] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 680px) { #charts { grid-template-columns: minmax(0, 1fr); } }

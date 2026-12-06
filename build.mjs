@@ -9,8 +9,8 @@ const plugins = [
     entry: "webssh/terminal.js", licenses: ["@xterm/xterm", "@xterm/addon-fit", "@xterm/addon-search"],
   },
   {
-    id: "monitoring", version: "1.0.0", capability: "monitoring.v1",
-    name: "延迟与性能监控", description: "按节点查看 TCP 延迟、探测失败率、CPU、内存、磁盘和网速趋势。支持已公开节点的探针首页。",
+    id: "monitoring", version: "1.1.0", capability: "monitoring.v1",
+    name: "延迟与性能监控", description: "独立节点详情页，支持性能、TCP 延迟和探测失败率图表，以及按时间范围查看历史。",
     entry: "monitoring/charts.js", licenses: [],
   },
 ];
