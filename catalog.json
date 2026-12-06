@@ -12,12 +12,12 @@
     },
     {
       "id": "monitoring",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "capability": "monitoring.v1",
       "name": "延迟与性能监控",
-      "description": "按节点查看 TCP 延迟、探测失败率、CPU、内存、磁盘和网速趋势。支持已公开节点的探针首页。",
+      "description": "独立节点详情页，支持性能、TCP 延迟和探测失败率图表，以及按时间范围查看历史。",
       "publisher": "RelayDock",
-      "sha256": "74e5ba2e2fbde54f975f0ce75f707a4fc85e4afa5974ab108f95a1973564b5e8"
+      "sha256": "6eb7afc81f2acca0444ffde619d0380f79dde3c66f139879449405fb5029c387"
     }
   ]
 }
