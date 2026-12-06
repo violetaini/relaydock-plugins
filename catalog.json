@@ -9,6 +9,15 @@
       "description": "在网页中打开 Agent 终端。",
       "publisher": "RelayDock",
       "sha256": "7dc87156d7dcfb8c8e0968706b793ac5fc581310d52755a3b23baf290d0af7f6"
+    },
+    {
+      "id": "monitoring",
+      "version": "1.0.0",
+      "capability": "monitoring.v1",
+      "name": "延迟与性能监控",
+      "description": "按节点查看 TCP 延迟、探测失败率、CPU、内存、磁盘和网速趋势。支持已公开节点的探针首页。",
+      "publisher": "RelayDock",
+      "sha256": "74e5ba2e2fbde54f975f0ce75f707a4fc85e4afa5974ab108f95a1973564b5e8"
     }
   ]
 }
