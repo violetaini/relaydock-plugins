@@ -4,7 +4,7 @@ import { build } from "esbuild";
 
 const plugins = [
   {
-    id: "webssh", version: "2.0.1", capability: "webssh.v2",
+    id: "webssh", version: "2.0.2", capability: "webssh.v2",
     name: "Agent WebSSH", description: "在网页中打开 Agent 终端。",
     entry: "webssh/terminal.js", licenses: ["@xterm/xterm", "@xterm/addon-fit", "@xterm/addon-search"],
   },

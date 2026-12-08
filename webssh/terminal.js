@@ -145,6 +145,8 @@ const appState = {
   terminalState: "idle",
   disconnected: false,
   manualDisconnected: false,
+  canReconnect: false,
+  canReconnectOnEnter: false,
   reconnectIn: null,
   statusTone: "",
   statusLabel: "未连接",
@@ -739,7 +741,7 @@ function renderChrome() {
 
   const isConnOrOnline = appState.terminalState === "online" || appState.terminalState === "connecting";
   disconnectBtn.hidden = !isConnOrOnline;
-  reconnectBtn.hidden = !(!isConnOrOnline && appState.status.ready && appState.terminalState === "idle" && appState.disconnected);
+  reconnectBtn.hidden = !appState.canReconnect;
   reconnectBtn.disabled = appState.saving;
 
   quickBtn.hidden = !appState.status.ready;
@@ -1050,6 +1052,13 @@ function attach(event) {
   };
   const customKeys = terminal.attachCustomKeyEventHandler((keyboardEvent) => {
     if (keyboardEvent.type !== "keydown") return true;
+    if (!online && appState.canReconnectOnEnter && keyboardEvent.key === "Enter" &&
+        !keyboardEvent.isComposing && !keyboardEvent.repeat &&
+        !keyboardEvent.ctrlKey && !keyboardEvent.altKey && !keyboardEvent.metaKey && !keyboardEvent.shiftKey) {
+      keyboardEvent.preventDefault();
+      port.postMessage({ type: "connect", via: "enter" });
+      return false;
+    }
     const ctrlOnly = keyboardEvent.ctrlKey && !keyboardEvent.altKey && !keyboardEvent.metaKey && !keyboardEvent.shiftKey;
     const ctrlShift = keyboardEvent.ctrlKey && keyboardEvent.shiftKey && !keyboardEvent.altKey && !keyboardEvent.metaKey;
     const lowerKey = keyboardEvent.key.toLowerCase();
@@ -1092,6 +1101,12 @@ function attach(event) {
       appState.terminalState = msg.terminalState || "idle";
       appState.disconnected = Boolean(msg.disconnected);
       appState.manualDisconnected = Boolean(msg.manualDisconnected);
+      appState.canReconnect = msg.canReconnect ?? (
+        appState.disconnected && appState.terminalState === "idle" && appState.status.ready
+      );
+      appState.canReconnectOnEnter = msg.canReconnectOnEnter ?? (
+        appState.canReconnect && !appState.manualDisconnected
+      );
       appState.statusTone = msg.statusTone || "";
       appState.statusLabel = msg.statusLabel || "未连接";
       appState.blockedText = msg.blockedText || "";
@@ -1164,6 +1179,7 @@ function attach(event) {
   port.postMessage({
     type: "ready",
     capability: "webssh.v2",
+    reconnectOnEnter: true,
     cols: terminal.cols || 80,
     rows: terminal.rows || 24,
   });
