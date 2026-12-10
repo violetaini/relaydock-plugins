@@ -416,8 +416,11 @@ vkeysBar.appendChild(pasteVkeyBtn);
 const footerBar = el("div", "rd-footer");
 const footerStatus = el("span", undefined, "WebSSH · TLS");
 footerStatus.setAttribute("role", "status");
+const footerRTT = el("span");
+footerRTT.hidden = true;
+footerRTT.title = "浏览器经主控到 Agent 的往返延迟";
 const footerHint = el("span");
-footerBar.append(footerStatus, footerHint);
+footerBar.append(footerStatus, footerRTT, footerHint);
 footerBar.hidden = true;
 
 terminalShell.append(stage, vkeysBar, footerBar);
@@ -802,7 +805,6 @@ function renderChrome() {
   workbench.classList.toggle("with-files", appState.filesOpen);
   filesPane.hidden = !appState.filesOpen;
   if (appState.filesOpen) renderFilesPane();
-  requestAnimationFrame(refit);
 }
 
 function renderFilesPane() {
@@ -1126,6 +1128,9 @@ function attach(event) {
       renderChrome();
     } else if (msg.type === "output" && msg.data instanceof ArrayBuffer) {
       terminal.write(new Uint8Array(msg.data));
+    } else if (msg.type === "rtt") {
+      footerRTT.hidden = !Number.isFinite(msg.ms);
+      footerRTT.textContent = footerRTT.hidden ? "" : `终端延迟 ${msg.ms} ms`;
     } else if (msg.type === "find" && typeof msg.query === "string") {
       const opts = { caseSensitive: msg.caseSensitive === true };
       if (msg.direction === "prev") searchAddon.findPrevious(msg.query, opts);
