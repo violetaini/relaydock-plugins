@@ -1,4 +1,6 @@
 import { Terminal } from "@xterm/xterm";
+import { WebglAddon } from "@xterm/addon-webgl";
+import { createInputPreview } from "./input-preview.js";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import "@xterm/xterm/css/xterm.css";
@@ -193,7 +195,10 @@ iconBadge.appendChild(createIcon("terminalSquare", 15));
 const serverTitleEl = el("strong", "rd-server-name", appState.serverName);
 const statusPill = el("span", "rd-status-pill", "未连接");
 statusPill.setAttribute("role", "status");
-identity.append(statusDot, iconBadge, serverTitleEl, statusPill);
+const rttBadge = el("span", "rd-rtt");
+rttBadge.title = "浏览器经主控到 Agent 的往返延迟";
+rttBadge.hidden = true;
+identity.append(statusDot, iconBadge, serverTitleEl, statusPill, rttBadge);
 
 const actionsBar = el("div", "rd-actions");
 const disconnectBtn = createActionButton({
@@ -416,11 +421,8 @@ vkeysBar.appendChild(pasteVkeyBtn);
 const footerBar = el("div", "rd-footer");
 const footerStatus = el("span", undefined, "WebSSH · TLS");
 footerStatus.setAttribute("role", "status");
-const footerRTT = el("span");
-footerRTT.hidden = true;
-footerRTT.title = "浏览器经主控到 Agent 的往返延迟";
 const footerHint = el("span");
-footerBar.append(footerStatus, footerRTT, footerHint);
+footerBar.append(footerStatus, footerHint);
 footerBar.hidden = true;
 
 terminalShell.append(stage, vkeysBar, footerBar);
@@ -654,6 +656,20 @@ terminal.open(xtermMount);
 terminal.parser.registerOscHandler(8, () => true);
 terminal.parser.registerOscHandler(52, () => true);
 
+const preview = createInputPreview(terminal);
+function enableAcceleration() {
+  // Keep the built-in renderer on browsers without WebGL2 or after context loss.
+  let addon;
+  try {
+    addon = new WebglAddon();
+    addon.onContextLoss(() => addon.dispose());
+    terminal.loadAddon(addon);
+    terminal.refresh(0, terminal.rows - 1);
+  } catch {
+    addon?.dispose();
+  }
+}
+
 let online = false;
 let selectionRevision = 0;
 let nextCopyId = 0;
@@ -679,6 +695,7 @@ function runFind(direction) {
 
 function sendInput(data) {
   if (!online || !activePort || !data) return;
+  preview.reset();
   activePort.postMessage({ type: "input", data });
 }
 
@@ -1043,6 +1060,7 @@ function attach(event) {
       renderChrome();
     }
     port.postMessage({ type: "input", data: mod.text });
+    preview.input(mod.text);
   });
 
   const requestCopy = () => {
@@ -1086,6 +1104,10 @@ function attach(event) {
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "status") {
       online = msg.online === true;
+      if (!online) {
+        rttBadge.hidden = true;
+        preview.setLatency(null);
+      }
       terminal.options.disableStdin = !online;
       if (online) {
         terminal.reset();
@@ -1097,6 +1119,7 @@ function attach(event) {
       if (typeof msg.fontPreset === "string") {
         document.documentElement.dataset.fontPreset = msg.fontPreset === "classic-serif" ? "classic-serif" : "default";
       }
+      if (!appState.hostMode) requestAnimationFrame(enableAcceleration);
       appState.hostMode = true;
       appState.serverName = msg.serverName || "Agent WebSSH";
       if (msg.status) appState.status = msg.status;
@@ -1127,10 +1150,15 @@ function attach(event) {
       }
       renderChrome();
     } else if (msg.type === "output" && msg.data instanceof ArrayBuffer) {
-      terminal.write(new Uint8Array(msg.data));
+      const bytes = new Uint8Array(msg.data);
+      preview.output(bytes);
+      terminal.write(bytes);
     } else if (msg.type === "rtt") {
-      footerRTT.hidden = !Number.isFinite(msg.ms);
-      footerRTT.textContent = footerRTT.hidden ? "" : `终端延迟 ${msg.ms} ms`;
+      const ms = online && Number.isFinite(msg.ms) && msg.ms >= 0 ? Math.round(msg.ms) : null;
+      rttBadge.hidden = !online || (ms === null && !msg.supported);
+      rttBadge.textContent = (ms ?? "--") + " ms";
+      rttBadge.dataset.tone = ms === null ? "pending" : ms < 100 ? "fast" : ms < 300 ? "medium" : "slow";
+      preview.setLatency(ms);
     } else if (msg.type === "find" && typeof msg.query === "string") {
       const opts = { caseSensitive: msg.caseSensitive === true };
       if (msg.direction === "prev") searchAddon.findPrevious(msg.query, opts);
@@ -1142,6 +1170,7 @@ function attach(event) {
     } else if (msg.type === "clipboard-text" && online && typeof msg.data === "string") {
       terminal.clearSelection();
       terminal.focus();
+      preview.reset();
       terminal.paste(msg.data);
     } else if (msg.type === "clipboard-copied" && pendingCopy && msg.id === pendingCopy.id) {
       if (pendingCopy.selectionRevision === selectionRevision) {
@@ -1197,6 +1226,7 @@ function attach(event) {
     inputSub.dispose();
     sizeSub.dispose();
     selectionChange.dispose();
+    preview.dispose();
     terminal.dispose();
   }, { once: true });
 }
