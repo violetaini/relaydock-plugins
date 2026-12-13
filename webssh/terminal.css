@@ -471,9 +471,10 @@ html[data-font-preset="classic-serif"] body *:not(.xterm):not(.xterm *) {
 
 .rd-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
   padding: 4px 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: #141414;
@@ -481,6 +482,18 @@ html[data-font-preset="classic-serif"] body *:not(.xterm):not(.xterm *) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11px;
   flex: none;
+}
+
+.rd-rtt-detail {
+  color: #a8b3c0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 620px) {
+  .rd-rtt-detail {
+    order: 1;
+    width: 100%;
+  }
 }
 
 /* Komari File Manager Drawer */

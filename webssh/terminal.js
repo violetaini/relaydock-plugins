@@ -422,7 +422,9 @@ const footerBar = el("div", "rd-footer");
 const footerStatus = el("span", undefined, "WebSSH · TLS");
 footerStatus.setAttribute("role", "status");
 const footerHint = el("span");
-footerBar.append(footerStatus, footerHint);
+const rttDetail = el("span", "rd-rtt-detail");
+rttDetail.hidden = true;
+footerBar.append(footerStatus, rttDetail, footerHint);
 footerBar.hidden = true;
 
 terminalShell.append(stage, vkeysBar, footerBar);
@@ -1106,6 +1108,8 @@ function attach(event) {
       online = msg.online === true;
       if (!online) {
         rttBadge.hidden = true;
+        rttDetail.hidden = true;
+        rttDetail.textContent = "";
         preview.setLatency(null);
       }
       terminal.options.disableStdin = !online;
@@ -1158,6 +1162,11 @@ function attach(event) {
       rttBadge.hidden = !online || (ms === null && !msg.supported);
       rttBadge.textContent = (ms ?? "--") + " ms";
       rttBadge.dataset.tone = ms === null ? "pending" : ms < 100 ? "fast" : ms < 300 ? "medium" : "slow";
+      const agent = msg.agentMs;
+      const split = ms !== null && Number.isInteger(agent) && agent >= 0 && agent <= ms;
+      rttDetail.hidden = !split;
+      rttDetail.textContent = split ? "浏览器 ↔ 主控 ≈ " + (ms - agent) + " ms · 主控 ↔ Agent " + agent + " ms" : "";
+      rttBadge.title = rttDetail.textContent || "浏览器经主控到 Agent 的往返延迟";
       preview.setLatency(ms);
     } else if (msg.type === "find" && typeof msg.query === "string") {
       const opts = { caseSensitive: msg.caseSensitive === true };
