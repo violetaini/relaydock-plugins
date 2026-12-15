@@ -245,10 +245,6 @@ function renderPerfCard({ title, seriesList, slots, from, step, limit, minCeilin
   card.append(header);
 
   const values = seriesList.flatMap((s) => slots.map((p) => p?.[s.key]).filter(Number.isFinite));
-  if (!values.length) {
-    card.append(el("p", "chart-empty", "此时段尚无采样数据"));
-    return card;
-  }
 
   const top = limit ?? niceMax(Math.max(...values, 0), minCeiling ?? 1);
   const left = 54, right = 394, topY = 8, base = 136, height = base - topY;
@@ -332,6 +328,7 @@ function renderPerfCard({ title, seriesList, slots, from, step, limit, minCeilin
     const cx = x(safe);
     cursor.setAttribute("x1", String(cx));
     cursor.setAttribute("x2", String(cx));
+    cursor.style.display = inspecting || values.length > 0 ? "" : "none";
     for (const v of valueEls) {
       v.el.textContent = Number.isFinite(point?.[v.key]) ? v.format(point[v.key]) : "—";
     }
@@ -587,17 +584,17 @@ function renderLatencyView(history, slots, from, step) {
   controls.append(toggles, actions);
   card.append(controls);
 
+  if (!targets.length) {
+    card.append(el("p", "chart-empty", "暂无延迟监测任务"));
+    return [bar, card];
+  }
+
   const activeTargets = stats.filter((t) => !latencyState.hidden.has(t.key));
   const allValues = activeTargets.flatMap((t) =>
     viewRows.map((r) => r[t.key]).filter((v) => typeof v === "number" && Number.isFinite(v))
   );
 
-  if (!allValues.length) {
-    card.append(el("p", "chart-empty", activeTargets.length ? "此时段尚无延迟采样数据" : "已隐藏全部监测目标，点击上方胶囊或「显示全部」查看"));
-    return [bar, card];
-  }
-
-  const top = niceMax(Math.max(...allValues, 1), 40);
+  const top = niceMax(Math.max(...allValues, 0), 40);
   // Komari Recharts margin & mirror YAxis inside left edge
   const left = 18, right = 1098, topY = 10, base = 250, height = base - topY;
   const x = (i) => left + (right - left) * i / Math.max(1, viewRows.length - 1);
@@ -618,14 +615,14 @@ function renderLatencyView(history, slots, from, step) {
   // X-axis time ticks (Komari format)
   const spanSec = viewRows.length * step;
   const fmtTime = spanSec > 3600 ? komariDateTime : clock;
-  const tickCount = Math.min(10, Math.max(4, Math.floor(viewRows.length / 5)));
+  const tickCount = Math.min(10, Math.max(viewRows.length >= 2 ? 2 : 1, Math.floor(viewRows.length / 5)));
   for (let t = 0; t < tickCount; t++) {
-    const frac = t / (tickCount - 1);
+    const frac = tickCount === 1 ? 0 : t / (tickCount - 1);
     const idx = Math.round((viewRows.length - 1) * frac);
     const dt = new Date(viewRows[idx].time);
     plot.append(svgEl("text", {
       x: x(idx), y: 268,
-      "text-anchor": t === 0 ? "start" : t === tickCount - 1 ? "end" : "middle",
+      "text-anchor": tickCount === 1 || t === 0 ? "start" : t === tickCount - 1 ? "end" : "middle",
     }, fmtTime.format(dt)));
   }
 
