@@ -13,14 +13,31 @@ const plugins = [
     name: "延迟与性能监控", description: "在探针首页点击服务器卡片进入详情页，查看 6 项负载图表与自定义多协议延迟走势。",
     entry: "monitoring/charts.js", licenses: [],
   },
+  {
+    id: "streaming", version: "1.0.0", capability: "streaming.v1",
+    min_panel_version: "0.6.164",
+    name: "流媒体解锁检测", description: "定期检测节点对 Netflix、Disney+、YouTube、ChatGPT 等流媒体与 AI 服务的 IPv4/IPv6 解锁状态与地区。",
+    entry: "streaming/matrix.js", licenses: [],
+  },
 ];
 
+const versionPattern = /^[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}$/;
+
 await mkdir("packages", { recursive: true });
-const entries = [];
-for (const { id, version, capability, name, description, entry, licenses } of plugins) {
-  const metadata = { id, version, capability };
+const entriesV2 = [];
+for (const { id, version, capability, min_panel_version, name, description, entry, licenses } of plugins) {
+  if (min_panel_version && !versionPattern.test(min_panel_version)) {
+    throw new Error(`Invalid min_panel_version for ${id}@${version}: ${min_panel_version}`);
+  }
+  const metadata = {
+    id,
+    version,
+    capability,
+    ...(min_panel_version ? { min_panel_version } : {}),
+  };
+  const entryName = id === "webssh" ? "terminal" : id === "streaming" ? "matrix" : "charts";
   const { outputFiles } = await build({
-    entryPoints: { [id === "webssh" ? "terminal" : "charts"]: entry },
+    entryPoints: { [entryName]: entry },
     outdir: "build",
     bundle: true,
     minify: true,
@@ -40,7 +57,12 @@ for (const { id, version, capability, name, description, entry, licenses } of pl
   const digest = createHash("sha256").update(archive).digest("hex");
   const path = "packages/" + id + "-" + version + ".json";
   await writeFile(path, archive);
-  entries.push({ ...metadata, name, description, publisher: "RelayDock", sha256: digest });
-  console.log(digest + "  " + path);
+  entriesV2.push({ ...metadata, name, description, publisher: "RelayDock", sha256: digest });
+  console.log(digest + "  " + path + (min_panel_version ? ` (min panel >= ${min_panel_version})` : ""));
 }
-await writeFile("catalog.json", JSON.stringify({ schema: 1, plugins: entries }, null, 2) + "\n");
+
+// Keep catalog.json (schema 1) compatible with older panels that reject unknown fields
+// (e.g. min_panel_version) and cannot install plugins requiring newer panel versions.
+const entriesV1 = entriesV2.filter((entry) => !entry.min_panel_version);
+await writeFile("catalog.json", JSON.stringify({ schema: 1, plugins: entriesV1 }, null, 2) + "\n");
+await writeFile("catalog-v2.json", JSON.stringify({ schema: 2, plugins: entriesV2 }, null, 2) + "\n");

@@ -1,0 +1,33 @@
+{
+  "schema": 2,
+  "plugins": [
+    {
+      "id": "webssh",
+      "version": "2.0.5",
+      "capability": "webssh.v2",
+      "name": "Agent WebSSH",
+      "description": "在网页中打开 Agent 终端。",
+      "publisher": "RelayDock",
+      "sha256": "fb1f32ad386d38b8451734f9caf91c34f764f4e167d81ae1bccbb3780c4fb9a1"
+    },
+    {
+      "id": "monitoring",
+      "version": "1.4.2",
+      "capability": "monitoring.v1",
+      "name": "延迟与性能监控",
+      "description": "在探针首页点击服务器卡片进入详情页，查看 6 项负载图表与自定义多协议延迟走势。",
+      "publisher": "RelayDock",
+      "sha256": "388dc00cd5ebb04764553d961bd450fa0feb66089b37d645279899dfa0c1bfe8"
+    },
+    {
+      "id": "streaming",
+      "version": "1.0.0",
+      "capability": "streaming.v1",
+      "min_panel_version": "0.6.164",
+      "name": "流媒体解锁检测",
+      "description": "定期检测节点对 Netflix、Disney+、YouTube、ChatGPT 等流媒体与 AI 服务的 IPv4/IPv6 解锁状态与地区。",
+      "publisher": "RelayDock",
+      "sha256": "cd67a12df4f427bfea51f6ce3a8708f491a9c98f14b2975703c9e3145faa7efe"
+    }
+  ]
+}
