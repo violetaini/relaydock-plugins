@@ -122,10 +122,13 @@ html, body {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 0 0 auto;
 }
 
 h2 {
   margin: 0;
+  white-space: nowrap;
+  word-break: keep-all;
   font-size: 13.5px;
   font-weight: 650;
   color: var(--ink);
@@ -574,18 +577,41 @@ h2 {
   font-size: 13px;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1180px) {
   #charts[data-mode="performance"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 640px) {
-  #charts[data-mode="performance"] {
+/* 手机/窄屏：图表与延迟卡全宽单列，标题横排不挤压 */
+@media (max-width: 900px) {
+  #charts[data-mode="performance"],
+  #charts[data-mode="latency"] {
     grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .chart-card,
+  .latency-targets-bar {
+    width: 100%;
+    box-sizing: border-box;
   }
   .chart-card {
     padding: 12px 12px 10px;
+  }
+  .chart-header {
+    flex-wrap: wrap;
+  }
+  .latency-targets-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .latency-pills-row {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .latency-target-pill {
+    flex: 1 1 140px;
+    min-width: 0;
   }
   .latency-toggles,
   .latency-actions {

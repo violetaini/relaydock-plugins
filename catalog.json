@@ -12,12 +12,12 @@
     },
     {
       "id": "monitoring",
-      "version": "1.4.2",
+      "version": "1.4.3",
       "capability": "monitoring.v1",
       "name": "延迟与性能监控",
       "description": "在探针首页点击服务器卡片进入详情页，查看 6 项负载图表与自定义多协议延迟走势。",
       "publisher": "RelayDock",
-      "sha256": "388dc00cd5ebb04764553d961bd450fa0feb66089b37d645279899dfa0c1bfe8"
+      "sha256": "50511ec1aab93a1ec01c48f9e7aeb9bb86442607c4a2539d6e097a32012b5d13"
     }
   ]
 }
