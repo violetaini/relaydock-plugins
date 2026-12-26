@@ -3,12 +3,12 @@
   "plugins": [
     {
       "id": "webssh",
-      "version": "2.0.6",
+      "version": "2.0.7",
       "capability": "webssh.v2",
       "name": "Agent WebSSH",
       "description": "在网页中打开 Agent 终端。",
       "publisher": "RelayDock",
-      "sha256": "f6ae217c8cbbd47a443bf36e43a32c41cb02245719fde79a41fa4d7b553d4631"
+      "sha256": "3377ab0ee1e0dc8233985ae213edbf89297eb2eade29ccea0a851f80c0e48700"
     },
     {
       "id": "monitoring",

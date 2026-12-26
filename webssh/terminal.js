@@ -731,15 +731,15 @@ const terminal = new Terminal({
   fontSize: 14,
   fontFamily: "'Cascadia Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   theme: {
-    background: "#000000",
-    foreground: "#ffffff",
-    cursor: "#ffffff",
-    selectionBackground: "#ffffff",
-    selectionForeground: "#000000",
-    selectionInactiveBackground: "#ffffff",
-    scrollbarSliderBackground: "#555555",
-    scrollbarSliderHoverBackground: "#777777",
-    scrollbarSliderActiveBackground: "#888888",
+    background: "#060807",
+    foreground: "#d6e2db",
+    cursor: "#6cd3a4",
+    selectionBackground: "rgba(108, 211, 164, 0.35)",
+    selectionForeground: "#f3fbf7",
+    selectionInactiveBackground: "rgba(108, 211, 164, 0.22)",
+    scrollbarSliderBackground: "#2d3c35",
+    scrollbarSliderHoverBackground: "#3d5248",
+    scrollbarSliderActiveBackground: "#46c08a",
   },
 });
 const fit = new FitAddon();
@@ -847,13 +847,16 @@ function renderChrome() {
   topbar.hidden = false;
   footerBar.hidden = false;
 
+  const isOnline = appState.terminalState === "online";
   const tone = appState.statusTone || "";
   statusDot.className = "rd-dot" + (tone ? " " + tone : "");
+  // Option A hides the redundant "已连接" pill while online — the pulsing dot + live RTT pill convey status.
+  statusPill.hidden = isOnline;
   statusPill.className = "rd-status-pill" + (tone ? " " + tone : "");
   statusPill.textContent = appState.statusLabel || "未连接";
   serverTitleEl.textContent = appState.serverName || "Agent WebSSH";
 
-  const isConnOrOnline = appState.terminalState === "online" || appState.terminalState === "connecting";
+  const isConnOrOnline = isOnline || appState.terminalState === "connecting";
   disconnectBtn.hidden = !isConnOrOnline;
   reconnectBtn.hidden = !appState.canReconnect;
   reconnectBtn.disabled = appState.saving;
@@ -863,7 +866,6 @@ function renderChrome() {
   vkeysBtn.hidden = !appState.status.ready;
   vkeysBtn.classList.toggle("is-active", appState.vkeysOpen);
 
-  const isOnline = appState.terminalState === "online";
   dividerView.hidden = !isOnline;
   searchToggleBtn.hidden = !isOnline;
   searchToggleBtn.classList.toggle("is-active", appState.searchOpen);
