@@ -7,13 +7,34 @@ import "@xterm/xterm/css/xterm.css";
 import "./terminal.css";
 import { createIcon } from "./icons.js";
 
-const QUICK_COMMANDS = [
-  { label: "ls -la", command: "ls -la\n" },
-  { label: "df -h", command: "df -h\n" },
-  { label: "free -h", command: "free -h\n" },
-  { label: "uname -a", command: "uname -a\n" },
-  { label: "uptime", command: "uptime\n" },
+const DEFAULT_QUICK_COMMANDS = [
+  { id: "sys-overview", label: "系统概览", command: "uptime && free -h && df -h /" },
+  { id: "ls-la", label: "ls -la", command: "ls -la" },
+  { id: "df-h", label: "df -h", command: "df -h" },
+  { id: "ports", label: "监听端口", command: "ss -tulpn" },
+  { id: "top-mem", label: "内存排行", command: "ps aux --sort=-%mem | head -n 11" },
+  { id: "logs", label: "最近日志", command: "journalctl -n 50 --no-pager" },
+  { id: "docker-ps", label: "docker ps", command: "docker ps" },
+  { id: "bbr", label: "BBR", command: "sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc" },
 ];
+
+function normalizeQuickCommands(input) {
+  if (!Array.isArray(input)) return null;
+  const out = [];
+  for (let i = 0; i < input.length && out.length < 24; i++) {
+    const raw = input[i];
+    if (!raw || typeof raw !== "object") continue;
+    const command = typeof raw.command === "string" ? raw.command.replace(/\r?\n$/, "").trim() : "";
+    const label = typeof raw.label === "string" ? raw.label.trim() : "";
+    if (!command) continue;
+    out.push({
+      id: typeof raw.id === "string" && raw.id.trim() ? raw.id.trim() : `cmd-${i}`,
+      label: (label || command).slice(0, 32),
+      command: command.slice(0, 500),
+    });
+  }
+  return out;
+}
 
 const MOBILE_KEYS = [
   { label: "Esc", seq: "\x1b", title: "Escape" },
@@ -159,6 +180,8 @@ const appState = {
 
   filesOpen: false, // ALWAYS collapsed by default
   quickOpen: !isCompact,
+  quickCommands: DEFAULT_QUICK_COMMANDS.map((item) => ({ ...item })),
+  moreOpen: false,
   vkeysOpen: isTouchLike,
   searchOpen: false,
   searchQuery: "",
@@ -186,43 +209,35 @@ const appState = {
 let activePort = null;
 let requestCounter = 0;
 
-// Build Topbar
+// Build Topbar (Option A: grouped & refined)
 const topbar = el("div", "rd-topbar");
 const identity = el("div", "rd-identity");
 const statusDot = el("span", "rd-dot");
-const iconBadge = el("span", "rd-icon-badge");
-iconBadge.appendChild(createIcon("terminalSquare", 15));
 const serverTitleEl = el("strong", "rd-server-name", appState.serverName);
 const statusPill = el("span", "rd-status-pill", "未连接");
 statusPill.setAttribute("role", "status");
 const rttBadge = el("span", "rd-rtt");
 rttBadge.title = "浏览器经主控到 Agent 的往返延迟";
 rttBadge.hidden = true;
-identity.append(statusDot, iconBadge, serverTitleEl, statusPill, rttBadge);
+identity.append(statusDot, serverTitleEl, statusPill, rttBadge);
 
 const actionsBar = el("div", "rd-actions");
-const disconnectBtn = createActionButton({
-  label: "断开连接",
-  icon: "x",
-  text: el("span", undefined, "断开连接"),
-  onClick: () => activePort?.postMessage({ type: "disconnect" }),
-});
-const reconnectBtn = createActionButton({
-  label: "重新连接",
-  icon: "plugZap",
-  className: "rd-btn is-primary",
-  text: el("span", undefined, "重新连接"),
-  onClick: () => activePort?.postMessage({ type: "connect" }),
-});
 const quickBtn = createActionButton({
   label: "快捷指令",
   icon: "zap",
-  title: "快捷指令",
+  className: "rd-btn rd-desktop-only rd-btn-quick",
+  title: "快捷指令（可在「系统设置 → 基础」编辑）",
   text: el("span", "rd-label-desktop", "快捷指令"),
   onClick: () => {
     appState.quickOpen = !appState.quickOpen;
     renderChrome();
   },
+});
+const filesToggleBtn = createActionButton({
+  label: "文件管理",
+  icon: "folderOpen",
+  text: el("span", undefined, "文件管理"),
+  onClick: () => toggleFilesDrawer(),
 });
 const vkeysBtn = createActionButton({
   label: "虚拟按键",
@@ -234,9 +249,12 @@ const vkeysBtn = createActionButton({
     renderChrome();
   },
 });
+const dividerView = el("span", "rd-divider rd-desktop-only");
+dividerView.setAttribute("aria-hidden", "true");
 const searchToggleBtn = createActionButton({
   label: "搜索终端",
   icon: "search",
+  className: "rd-btn rd-btn-icon",
   title: "搜索终端 (Ctrl+F)",
   onClick: () => {
     appState.searchOpen = !appState.searchOpen;
@@ -248,48 +266,120 @@ const searchToggleBtn = createActionButton({
 const clearBtn = createActionButton({
   label: "清空屏幕",
   icon: "eraser",
+  className: "rd-btn rd-btn-icon",
   title: "清空终端屏幕",
   onClick: () => {
     terminal.clear();
     terminal.focus();
   },
 });
-const filesToggleBtn = createActionButton({
-  label: "文件管理",
-  icon: "folderOpen",
-  text: el("span", undefined, "文件管理"),
-  onClick: () => toggleFilesDrawer(),
-});
 const fullscreenBtn = createActionButton({
   label: "全屏",
   icon: "maximize",
-  className: "rd-btn rd-desktop-only",
+  className: "rd-btn rd-btn-icon rd-desktop-only",
   title: "全屏显示",
-  text: el("span", "rd-label-desktop", "全屏"),
   onClick: () => activePort?.postMessage({ type: "fullscreen" }),
 });
-const nodeToggleBtn = createActionButton({
-  label: "关闭此 Agent 的 WebSSH",
-  text: el("span", undefined, "关闭此 Agent 的 WebSSH"),
+const dividerSession = el("span", "rd-divider rd-desktop-only");
+dividerSession.setAttribute("aria-hidden", "true");
+const disconnectBtn = createActionButton({
+  label: "断开连接",
+  icon: "x",
+  className: "rd-btn rd-btn-disconnect",
+  title: "断开连接",
+  text: el("span", undefined, "断开"),
+  onClick: () => activePort?.postMessage({ type: "disconnect" }),
+});
+const reconnectBtn = createActionButton({
+  label: "重新连接",
+  icon: "plugZap",
+  className: "rd-btn is-primary",
+  text: el("span", undefined, "重新连接"),
+  onClick: () => activePort?.postMessage({ type: "connect" }),
+});
+const enableNodeBtn = createActionButton({
+  label: "启用此 Agent 的 WebSSH",
+  text: el("span", undefined, "启用此 Agent 的 WebSSH"),
   onClick: () => activePort?.postMessage({ type: "node-toggle" }),
 });
-actionsBar.append(disconnectBtn, reconnectBtn, quickBtn, vkeysBtn, searchToggleBtn, clearBtn, filesToggleBtn, fullscreenBtn, nodeToggleBtn);
+const moreWrap = el("div", "rd-more-wrap");
+const moreBtn = createActionButton({
+  label: "更多操作",
+  icon: "moreHorizontal",
+  className: "rd-btn rd-btn-icon",
+  title: "更多操作",
+  onClick: (e) => {
+    e.stopPropagation();
+    appState.moreOpen = !appState.moreOpen;
+    renderChrome();
+  },
+});
+moreBtn.setAttribute("aria-haspopup", "menu");
+const moreMenu = el("div", "rd-more-menu");
+moreMenu.setAttribute("role", "menu");
+moreMenu.hidden = true;
+const disableNodeMenuItem = el("button", "rd-more-item is-danger");
+disableNodeMenuItem.type = "button";
+disableNodeMenuItem.setAttribute("role", "menuitem");
+disableNodeMenuItem.append(createIcon("power", 13), el("span", undefined, "关闭此 Agent 的 WebSSH"));
+disableNodeMenuItem.addEventListener("click", () => {
+  appState.moreOpen = false;
+  renderChrome();
+  activePort?.postMessage({ type: "node-toggle" });
+});
+moreMenu.appendChild(disableNodeMenuItem);
+moreWrap.append(moreBtn, moreMenu);
+
+document.addEventListener("mousedown", (e) => {
+  if (appState.moreOpen && !moreWrap.contains(e.target)) {
+    appState.moreOpen = false;
+    renderChrome();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (appState.moreOpen && e.key === "Escape") {
+    appState.moreOpen = false;
+    renderChrome();
+  }
+});
+
+actionsBar.append(
+  quickBtn, filesToggleBtn, vkeysBtn,
+  dividerView, searchToggleBtn, clearBtn, fullscreenBtn,
+  dividerSession, disconnectBtn, reconnectBtn, enableNodeBtn, moreWrap,
+);
 topbar.append(identity, actionsBar);
 topbar.hidden = true; // stays hidden unless host-state arrives (preserves v1 test frames cleanly!)
 
-// Quick commands bar
-const quickBar = el("div", "rd-quick-bar");
-quickBar.appendChild(el("span", "rd-quick-label", "快捷指令"));
-for (const item of QUICK_COMMANDS) {
-  const chip = el("button", "rd-chip", item.label);
-  chip.type = "button";
-  chip.addEventListener("click", () => {
-    sendInput(item.command);
-    terminal.focus();
-  });
-  quickBar.appendChild(chip);
-}
+// Quick commands bar (desktop-only, dynamically rebuilt from hostState.quickCommands)
+const quickBar = el("div", "rd-quick-bar rd-desktop-only");
+const quickCmdsWrap = el("div", "rd-quick-cmds");
+quickBar.appendChild(quickCmdsWrap);
 quickBar.hidden = true;
+
+let renderedQuickCommandsKey = "";
+function renderQuickCommands() {
+  const key = JSON.stringify(appState.quickCommands);
+  if (key !== renderedQuickCommandsKey) {
+    renderedQuickCommandsKey = key;
+    quickCmdsWrap.replaceChildren();
+    for (const item of appState.quickCommands) {
+      const chip = el("button", "rd-chip", item.label);
+      chip.type = "button";
+      chip.title = item.command;
+      chip.addEventListener("click", () => {
+        const text = item.command.endsWith("\n") ? item.command : `${item.command}\n`;
+        sendInput(text);
+        terminal.focus();
+      });
+      quickCmdsWrap.appendChild(chip);
+    }
+  }
+  const isOnline = appState.terminalState === "online";
+  for (const chip of quickCmdsWrap.querySelectorAll(".rd-chip")) {
+    chip.disabled = !isOnline;
+  }
+}
 
 // Notices
 const blockedBanner = el("div", "rd-notice");
@@ -419,12 +509,14 @@ pasteVkeyBtn.addEventListener("click", () => {
 vkeysBar.appendChild(pasteVkeyBtn);
 
 const footerBar = el("div", "rd-footer");
-const footerStatus = el("span", undefined, "WebSSH · TLS");
+const footerStatus = el("span", "rd-footer-security");
 footerStatus.setAttribute("role", "status");
-const footerHint = el("span");
+const footerMeta = el("div", "rd-footer-meta");
+const footerHint = el("span", "rd-footer-hint");
 const rttDetail = el("span", "rd-rtt-detail");
 rttDetail.hidden = true;
-footerBar.append(footerStatus, rttDetail, footerHint);
+footerMeta.append(footerHint, rttDetail);
+footerBar.append(footerStatus, footerMeta);
 footerBar.hidden = true;
 
 terminalShell.append(stage, vkeysBar, footerBar);
@@ -772,6 +864,7 @@ function renderChrome() {
   vkeysBtn.classList.toggle("is-active", appState.vkeysOpen);
 
   const isOnline = appState.terminalState === "online";
+  dividerView.hidden = !isOnline;
   searchToggleBtn.hidden = !isOnline;
   searchToggleBtn.classList.toggle("is-active", appState.searchOpen);
   clearBtn.hidden = !isOnline;
@@ -781,15 +874,18 @@ function renderChrome() {
   filesToggleBtn.classList.toggle("is-active", appState.filesOpen);
   filesToggleBtn.setAttribute("aria-expanded", String(appState.filesOpen));
 
-  nodeToggleBtn.disabled = appState.saving;
-  const toggleLabel = appState.status.enabled ? "关闭此 Agent 的 WebSSH" : "启用此 Agent 的 WebSSH";
-  nodeToggleBtn.setAttribute("aria-label", toggleLabel);
-  nodeToggleBtn.lastChild.textContent = toggleLabel;
+  const nodeEnabled = Boolean(appState.status.enabled);
+  enableNodeBtn.hidden = nodeEnabled;
+  enableNodeBtn.disabled = appState.saving;
+  moreWrap.hidden = !nodeEnabled;
+  if (!nodeEnabled) appState.moreOpen = false;
+  moreBtn.classList.toggle("is-active", appState.moreOpen);
+  moreBtn.setAttribute("aria-expanded", String(appState.moreOpen));
+  moreMenu.hidden = !appState.moreOpen;
+  disableNodeMenuItem.disabled = appState.saving;
 
-  quickBar.hidden = !(appState.status.ready && appState.quickOpen);
-  for (const chip of quickBar.querySelectorAll(".rd-chip")) {
-    chip.disabled = !isOnline;
-  }
+  renderQuickCommands();
+  quickBar.hidden = !(appState.status.ready && appState.quickOpen && appState.quickCommands.length > 0);
 
   blockedBanner.hidden = !appState.blockedText;
   if (appState.blockedText) blockedBanner.textContent = appState.blockedText;
@@ -818,7 +914,15 @@ function renderChrome() {
   }
 
   const mods = [appState.ctrlMod ? "Ctrl" : "", appState.altMod ? "Alt" : ""].filter(Boolean);
-  footerStatus.textContent = appState.clipboardMessage || (mods.length ? `已锁定修饰键：${mods.join(" + ")}` : "WebSSH · TLS");
+  footerStatus.replaceChildren();
+  if (appState.clipboardMessage) {
+    footerStatus.textContent = appState.clipboardMessage;
+  } else if (mods.length) {
+    footerStatus.textContent = `已锁定修饰键：${mods.join(" + ")}`;
+  } else {
+    footerStatus.append(createIcon("lock", 12), el("span", undefined, "WebSSH · TLS 加密"));
+  }
+  footerHint.hidden = Boolean(appState.status.files_supported);
   footerHint.textContent = appState.status.files_supported ? "" : "升级 Agent 后可使用文件管理";
 
   workbench.classList.toggle("with-files", appState.filesOpen);
@@ -1040,6 +1144,7 @@ document.addEventListener("keydown", (event) => {
 
 function attach(event) {
   if (event.source !== window.parent || event.data !== "relaydock-terminal-v1" || event.ports.length !== 1) return;
+  if (window.location.origin && window.location.origin !== "null" && event.origin !== window.location.origin) return;
   window.removeEventListener("message", attach);
   const [port] = event.ports;
   activePort = port;
@@ -1142,6 +1247,10 @@ function attach(event) {
       appState.messageText = msg.messageText || "";
       appState.clipboardMessage = msg.clipboardMessage || "";
       appState.saving = Boolean(msg.saving);
+      if (Array.isArray(msg.quickCommands)) {
+        const parsed = normalizeQuickCommands(msg.quickCommands);
+        if (parsed !== null) appState.quickCommands = parsed;
+      }
       if (msg.resetFiles) {
         appState.filesOpen = false;
         appState.filesLoadedOnce = false;
@@ -1165,8 +1274,20 @@ function attach(event) {
       const agent = msg.agentMs;
       const split = ms !== null && Number.isInteger(agent) && agent >= 0 && agent <= ms;
       rttDetail.hidden = !split;
-      rttDetail.textContent = split ? "浏览器 ↔ 主控 ≈ " + (ms - agent) + " ms · 主控 ↔ Agent " + agent + " ms" : "";
-      rttBadge.title = rttDetail.textContent || "浏览器经主控到 Agent 的往返延迟";
+      const fullText = split ? "浏览器 ↔ 主控 ≈ " + (ms - agent) + " ms · 主控 ↔ Agent " + agent + " ms" : "";
+      rttDetail.replaceChildren();
+      if (split) {
+        const seg1 = el("span");
+        seg1.append(document.createTextNode("浏览器↔主控 "), el("b", undefined, `${ms - agent} ms`));
+        const sep = el("span", "rd-footer-sep", "|");
+        sep.setAttribute("aria-hidden", "true");
+        const seg2 = el("span");
+        seg2.append(document.createTextNode("主控↔Agent "), el("b", "is-good", `${agent} ms`));
+        rttDetail.append(seg1, sep, seg2);
+        rttDetail.title = fullText;
+        rttDetail.setAttribute("aria-label", fullText);
+      }
+      rttBadge.title = fullText || "浏览器经主控到 Agent 的往返延迟";
       preview.setLatency(ms);
     } else if (msg.type === "find" && typeof msg.query === "string") {
       const opts = { caseSensitive: msg.caseSensitive === true };

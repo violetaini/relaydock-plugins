@@ -4,17 +4,17 @@ import { build } from "esbuild";
 
 const plugins = [
   {
-    id: "webssh", version: "2.0.5", capability: "webssh.v2",
+    id: "webssh", version: "2.0.6", capability: "webssh.v2",
     name: "Agent WebSSH", description: "在网页中打开 Agent 终端。",
     entry: "webssh/terminal.js", licenses: ["@xterm/xterm", "@xterm/addon-fit", "@xterm/addon-search", "@xterm/addon-webgl"],
   },
   {
-    id: "monitoring", version: "1.4.3", capability: "monitoring.v1",
+    id: "monitoring", version: "1.4.4", capability: "monitoring.v1",
     name: "延迟与性能监控", description: "在探针首页点击服务器卡片进入详情页，查看 6 项负载图表与自定义多协议延迟走势。",
     entry: "monitoring/charts.js", licenses: [],
   },
   {
-    id: "streaming", version: "1.0.0", capability: "streaming.v1",
+    id: "streaming", version: "1.0.1", capability: "streaming.v1",
     min_panel_version: "0.6.164",
     name: "流媒体解锁检测", description: "定期检测节点对 Netflix、Disney+、YouTube、ChatGPT 等流媒体与 AI 服务的 IPv4/IPv6 解锁状态与地区。",
     entry: "streaming/matrix.js", licenses: [],

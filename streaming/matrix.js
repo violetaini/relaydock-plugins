@@ -7,6 +7,8 @@ const SERVICE_LABELS = {
   disney: "Disney+",
   youtube: "YouTube",
   chatgpt: "ChatGPT",
+  gemini: "Gemini",
+  meta: "Meta AI",
   spotify: "Spotify",
   tiktok: "TikTok",
   max: "HBO Max",
@@ -26,9 +28,10 @@ function el(tag, className, text) {
 
 function makePill(result, stackTag) {
   const pill = el("span", "sm-pill");
-  if (!result || result.status === "error") {
-    pill.title = [stackTag, result?.detail || "暂无数据"].filter(Boolean).join(" · ");
-    pill.append(el("span", "", "—"));
+  if (!result || result.status === "error" || result.status === "unsupported") {
+    const isUnsupported = result?.status === "unsupported";
+    pill.title = [stackTag, isUnsupported ? "不支持" : (result?.detail || "暂无数据")].filter(Boolean).join(" · ");
+    pill.append(el("span", "", isUnsupported ? "不支持" : "—"));
     if (stackTag) pill.append(el("em", "sm-stack", stackTag));
     return pill;
   }
@@ -64,7 +67,7 @@ function render(payload) {
   const servers = Array.isArray(payload?.servers) ? payload.servers : [];
   const latest = Array.isArray(payload?.latest) ? payload.latest : [];
   const configuredServices = Array.isArray(payload?.services) && payload.services.length > 0
-    ? payload.services.filter((s) => typeof s === "string" && s in SERVICE_LABELS)
+    ? payload.services.filter((s) => typeof s === "string" && Object.hasOwn(SERVICE_LABELS, s))
     : SERVICE_ORDER;
   const stackMode = payload?.stack_mode === "ipv4" || payload?.stack_mode === "ipv6" ? payload.stack_mode : "dual";
 
@@ -123,6 +126,7 @@ function render(payload) {
 }
 
 window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
   const data = event?.data;
   if (!data || data.type !== "relaydock:streaming") return;
   render(data.payload);

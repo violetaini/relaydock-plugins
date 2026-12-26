@@ -373,21 +373,23 @@ function buildKomariMidData(history, slots, from, step) {
 
   let targets;
   let rows;
-  if (rawTasks.length > 0) {
+  const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype", "time", "_fail", "toString", "valueOf"]);
+  const safeTasks = rawTasks.filter((task) => task && typeof task.key === "string" && task.key.length > 0 && !FORBIDDEN_KEYS.has(task.key));
+  if (safeTasks.length > 0) {
     const pingByAt = new Map(rawPingPoints.map((p) => [p.at, p]));
-    targets = rawTasks.map((task, idx) => ({
+    targets = safeTasks.map((task, idx) => ({
       key: task.key,
-      name: task.name,
+      name: typeof task.name === "string" && task.name ? task.name : task.key,
       type: task.type || "tcp",
-      color: generateKomariColor(idx, rawTasks.length),
+      color: generateKomariColor(idx, safeTasks.length),
     }));
     rows = slots.map((legacy, i) => {
       const at = from + i * step;
       const pp = pingByAt.get(at);
-      const row = { time: at * 1000, _fail: {} };
+      const row = { time: at * 1000, _fail: Object.create(null) };
       for (const t of targets) {
-        const hasLat = pp?.latency && Number.isFinite(pp.latency[t.key]);
-        const hasFail = pp?.failed && Number.isFinite(pp.failed[t.key]);
+        const hasLat = pp?.latency && Object.hasOwn(pp.latency, t.key) && Number.isFinite(pp.latency[t.key]);
+        const hasFail = pp?.failed && Object.hasOwn(pp.failed, t.key) && Number.isFinite(pp.failed[t.key]);
         if (hasLat) {
           row[t.key] = pp.latency[t.key];
           if (hasFail) row._fail[t.key] = pp.failed[t.key];
@@ -396,7 +398,7 @@ function buildKomariMidData(history, slots, from, step) {
           row[t.key] = null;
           row._fail[t.key] = pp.failed[t.key];
         } else if (legacy) {
-          const lower = t.name.toLowerCase();
+          const lower = String(t.name || "").toLowerCase();
           if (lower.includes("cloudflare")) {
             if (Number.isFinite(legacy.cloudflare)) row[t.key] = legacy.cloudflare;
             else if (Number.isFinite(legacy.cloudflare_failure) && legacy.cloudflare_failure > 0) row[t.key] = null;
@@ -922,12 +924,14 @@ function render(data) {
 function notifyResize() {
   const height = Math.max(Math.ceil(root.getBoundingClientRect().height), Math.ceil(root.scrollHeight));
   if (height > 0) {
-    window.parent.postMessage({ kind: "relaydock-monitoring:resize", detail: true, height: height + 4 }, "*");
+    const targetOrigin = window.location.origin && window.location.origin !== "null" ? window.location.origin : "*";
+    window.parent.postMessage({ kind: "relaydock-monitoring:resize", detail: true, height: height + 4 }, targetOrigin);
   }
 }
 
 window.addEventListener("message", (event) => {
   if (event.source !== window.parent || event.data?.kind !== "relaydock-monitoring:history") return;
+  if (window.location.origin && window.location.origin !== "null" && event.origin !== window.location.origin) return;
   render(event.data);
   requestAnimationFrame(() => notifyResize());
 });
