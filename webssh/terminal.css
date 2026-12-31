@@ -26,7 +26,7 @@ button, input, select, textarea {
 }
 
 html[data-font-preset="classic-serif"] body,
-html[data-font-preset="classic-serif"] body *:not(.xterm):not(.xterm *):not(.rd-mono):not(.rd-rtt):not(.rd-rtt *):not(.rd-rtt-detail):not(.rd-rtt-detail *):not(.rd-vkey):not(.rd-path-field input):not(.rd-breadcrumbs):not(.rd-breadcrumbs *):not(.rd-file-meta):not(.rd-link-dest) {
+html[data-font-preset="classic-serif"] body *:not(.xterm):not(.xterm *):not(.rd-mono):not(.rd-rtt):not(.rd-rtt *):not(.rd-vkey):not(.rd-path-field input):not(.rd-breadcrumbs):not(.rd-breadcrumbs *):not(.rd-file-meta):not(.rd-link-dest) {
   font-family: PanelLatin, PanelHan, "Times New Roman", "STKaiti", "华文楷体", "KaiTi", "楷体", serif !important;
 }
 
@@ -37,8 +37,6 @@ html[data-font-preset="classic-serif"] body *:not(.xterm):not(.xterm *):not(.rd-
 
 .rd-mono,
 .rd-rtt,
-.rd-rtt-detail,
-.rd-rtt-detail *,
 .rd-vkey,
 .rd-path-field input,
 .rd-breadcrumbs,
